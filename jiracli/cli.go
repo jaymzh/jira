@@ -112,6 +112,12 @@ type GlobalOptions struct {
 	// JiraDeploymentType can be `cloud` or `server`, if not set it will be inferred from
 	// the /rest/api/2/serverInfo REST API.
 	JiraDeploymentType figtree.StringOption `yaml:"jira-deployment-type,omitempty" json:"jira-deployment-type,omitempty"`
+
+	// CustomHeaders are additional HTTP headers to include with every request to the Jira service.
+	CustomHeaders figtree.MapStringOption `yaml:"custom-headers,omitempty" json:"custom-headers,omitempty"`
+
+	// CustomCookies are additional HTTP cookies to include with every request to the Jira service.
+	CustomCookies figtree.MapStringOption `yaml:"custom-cookies,omitempty" json:"custom-cookies,omitempty"`
 }
 
 type CommonOptions struct {
@@ -171,6 +177,8 @@ func register(app *kingpin.Application, o *oreo.Client, fig *figtree.FigTree) {
 	app.Flag("socksproxy", "Address for a socks proxy").SetValue(&globals.SocksProxy)
 	app.Flag("user", "user name used within the Jira service").Short('u').SetValue(&globals.User)
 	app.Flag("login", "login name that corresponds to the user used for authentication").SetValue(&globals.Login)
+	app.Flag("custom-header", "Additional HTTP header to send with every request (KEY=VALUE)").SetValue(&globals.CustomHeaders)
+	app.Flag("custom-cookie", "Additional HTTP cookie to send with every request (KEY=VALUE)").SetValue(&globals.CustomCookies)
 
 	o = o.WithPreCallback(func(req *http.Request) (*http.Request, error) {
 		if globals.AuthMethod() == "api-token" {
@@ -182,6 +190,12 @@ func register(app *kingpin.Application, o *oreo.Client, fig *figtree.FigTree) {
 			token := globals.GetPass()
 			authHeader := fmt.Sprintf("Bearer %s", token)
 			req.Header.Add("Authorization", authHeader)
+		}
+		for key, val := range globals.CustomHeaders {
+			req.Header.Set(key, val.Value)
+		}
+		for key, val := range globals.CustomCookies {
+			req.AddCookie(&http.Cookie{Name: key, Value: val.Value})
 		}
 		return req, nil
 	})
