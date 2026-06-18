@@ -69,7 +69,7 @@ func CmdListUsage(cmd *kingpin.CmdClause, opts *ListOptions, fig *figtree.FigTre
 
 // List will query jira and send data to "list" template
 func CmdList(o *oreo.Client, globals *jiracli.GlobalOptions, opts *ListOptions) error {
-	data, err := jira.Search(o, globals.Endpoint.Value, opts, jira.WithAutoPagination())
+	data, err := jira.Search(o, globals.Endpoint.Value, globals.ApiVersion.Value, opts, jira.WithAutoPagination())
 	if err != nil {
 		return err
 	}

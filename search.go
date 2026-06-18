@@ -74,7 +74,7 @@ func (o *SearchOptions) ProvideSearchRequest() *jiradata.SearchRequest {
 
 // https://developer.atlassian.com/cloud/jira/platform/rest/v3/api-group-issue-search/#api-rest-api-3-search-jql-post
 func (j *Jira) Search(sp SearchProvider, opts ...SearchOpt) (*jiradata.SearchResults, error) {
-	return Search(j.UA, j.Endpoint, sp, opts...)
+	return Search(j.UA, j.Endpoint, j.ApiVersion, sp, opts...)
 }
 
 type searchConfig struct {
@@ -89,7 +89,7 @@ func WithAutoPagination() SearchOpt {
 	}
 }
 
-func Search(ua HttpClient, endpoint string, sp SearchProvider, opts ...SearchOpt) (*jiradata.SearchResults, error) {
+func Search(ua HttpClient, endpoint string, apiVersion int, sp SearchProvider, opts ...SearchOpt) (*jiradata.SearchResults, error) {
 	c := &searchConfig{}
 	for _, opt := range opts {
 		opt(c)
@@ -102,13 +102,18 @@ func Search(ua HttpClient, endpoint string, sp SearchProvider, opts ...SearchOpt
 		req.MaxResults = 100
 	}
 
+	searchPath := "rest/api/3/search/jql"
+	if apiVersion == 2 {
+		searchPath = "rest/api/2/search"
+	}
+
 	issues := jiradata.Issues{}
 	for {
 		encoded, err := json.Marshal(req)
 		if err != nil {
 			return nil, err
 		}
-		uri := URLJoin(endpoint, "rest/api/3/search/jql")
+		uri := URLJoin(endpoint, searchPath)
 		resp, err := ua.Post(uri, "application/json", bytes.NewBuffer(encoded))
 		if err != nil {
 			return nil, err

@@ -121,7 +121,7 @@ func CmdEdit(o *oreo.Client, globals *jiracli.GlobalOptions, opts *EditOptions) 
 		}
 		return nil
 	}
-	results, err := jira.Search(o, globals.Endpoint.Value, opts)
+	results, err := jira.Search(o, globals.Endpoint.Value, globals.ApiVersion.Value, opts)
 	if err != nil {
 		return err
 	}
